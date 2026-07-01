@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: mundial-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_DB: ${POSTGRES_DB:-mundial_apuesta}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mundial_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mundial-api
+    restart: always
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@db:5432/${POSTGRES_DB:-mundial_apuesta}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-super-secret-key-change-in-production}
+      FOOTBALL_API_URL: ${FOOTBALL_API_URL:-https://v3.football.api-sports.io}
+      FOOTBALL_API_KEY: ${FOOTBALL_API_KEY:-ea7a6cec1449bc587dcb0e061cf4c89b}
+    depends_on:
+      - db
+    networks:
+      - mundial_net
+
+volumes:
+  postgres_data:
+
+networks:
+  mundial_net:
